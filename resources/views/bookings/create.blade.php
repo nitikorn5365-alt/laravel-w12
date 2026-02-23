@@ -1,126 +1,100 @@
-@extends('layouts.app')
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            Create Booking
+        </h2>
+    </x-slot>
 
-@section('title','Create Booking')
+    <div class="py-6">
+        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
 
-@section('content')
+            @if ($errors->any())
+                <div class="mb-4 rounded bg-red-100 px-4 py-2 text-red-800">
+                    <ul class="list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h3 class="mb-0">เพิ่มการจองห้องพัก</h3>
-        <small class="text-muted">กรอกข้อมูลการจอง</small>
-    </div>
+            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
+                <form method="POST" action="{{ route('bookings.store') }}">
+                    @csrf
 
-    <a href="{{ route('bookings.index') }}" class="btn btn-secondary">
-        กลับ
-    </a>
-</div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Customer</label>
+                        <select name="customer_id" class="mt-1 w-full rounded border-gray-300" required>
+                            <option value="">-- select --</option>
+                            @foreach($customers as $c)
+                                <option value="{{ $c->id }}" @selected(old('customer_id') == $c->id)>
+                                    {{ $c->name }} ({{ $c->phone }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
-{{-- Error Message --}}
-@if ($errors->any())
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Room</label>
+                        <select name="room_id" class="mt-1 w-full rounded border-gray-300" required>
+                            <option value="">-- select --</option>
+                            @foreach($rooms as $r)
+                                <option value="{{ $r->id }}" @selected(old('room_id') == $r->id)>
+                                    Room {{ $r->room_no }} | {{ $r->room_type }} | {{ number_format($r->price,2) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
-<form method="POST" action="{{ route('bookings.store') }}">
-@csrf
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Check-in</label>
+                            <input type="date" name="check_in" value="{{ old('check_in') }}"
+                                   class="mt-1 w-full rounded border-gray-300" required>
+                        </div>
 
-<div class="card shadow-sm mb-4">
-    <div class="card-header">
-        <strong>ข้อมูลการจอง</strong>
-    </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Check-out</label>
+                            <input type="date" name="check_out" value="{{ old('check_out') }}"
+                                   class="mt-1 w-full rounded border-gray-300" required>
+                        </div>
 
-    <div class="card-body">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Nights</label>
+                            <input type="number" name="nights" value="{{ old('nights', 1) }}"
+                                   min="1" class="mt-1 w-full rounded border-gray-300" required>
+                        </div>
 
-        {{-- Customer --}}
-        <div class="mb-3">
-            <label class="form-label">ลูกค้า</label>
-            <select name="customer_id" class="form-select" required>
-                <option value="">-- เลือกลูกค้า --</option>
-                @foreach($customers as $c)
-                    <option value="{{ $c->id }}" {{ old('customer_id') == $c->id ? 'selected' : '' }}>
-                        {{ $c->name }} ({{ $c->phone }})
-                    </option>
-                @endforeach
-            </select>
-        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Guests</label>
+                            <input type="number" name="guests" value="{{ old('guests', 1) }}"
+                                   min="1" class="mt-1 w-full rounded border-gray-300" required>
+                        </div>
+                    </div>
 
-        {{-- Room --}}
-        <div class="mb-3">
-            <label class="form-label">ห้องพัก</label>
-            <select name="room_id" class="form-select" required>
-                <option value="">-- เลือกห้อง --</option>
-                @foreach($rooms as $r)
-                    <option value="{{ $r->id }}" {{ old('room_id') == $r->id ? 'selected' : '' }}>
-                        ห้อง {{ $r->room_no }} | {{ $r->room_type }} | {{ number_format($r->price,2) }} บาท
-                    </option>
-                @endforeach
-            </select>
-        </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700">Booking Status</label>
+                        <select name="booking_status" class="mt-1 w-full rounded border-gray-300" required>
+                            <option value="reserved" @selected(old('booking_status','reserved')=='reserved')>reserved</option>
+                            <option value="checked_in" @selected(old('booking_status')=='checked_in')>checked_in</option>
+                            <option value="checked_out" @selected(old('booking_status')=='checked_out')>checked_out</option>
+                            <option value="cancelled" @selected(old('booking_status')=='cancelled')>cancelled</option>
+                        </select>
+                    </div>
 
-        <div class="row">
-            {{-- Check in --}}
-            <div class="col-md-4 mb-3">
-                <label class="form-label">วันที่เข้า</label>
-                <input type="date" name="check_in" class="form-control"
-                       value="{{ old('check_in') }}" required>
+                    <div class="mt-6 flex gap-2">
+                        <button class="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700" type="submit">
+                            Save
+                        </button>
+
+                        <a class="rounded bg-gray-200 px-4 py-2 text-gray-800 hover:bg-gray-300"
+                           href="{{ route('bookings.index') }}">
+                            Back
+                        </a>
+                    </div>
+                </form>
             </div>
 
-            {{-- Check out --}}
-            <div class="col-md-4 mb-3">
-                <label class="form-label">วันที่ออก</label>
-                <input type="date" name="check_out" class="form-control"
-                       value="{{ old('check_out') }}" required>
-            </div>
-
-            {{-- Nights --}}
-            <div class="col-md-2 mb-3">
-                <label class="form-label">จำนวนคืน</label>
-                <input type="number" name="nights" class="form-control"
-                       value="{{ old('nights',1) }}" min="1" required>
-            </div>
-
-            {{-- Guests --}}
-            <div class="col-md-2 mb-3">
-                <label class="form-label">จำนวนคน</label>
-                <input type="number" name="guests" class="form-control"
-                       value="{{ old('guests',1) }}" min="1" required>
-            </div>
         </div>
-
-        {{-- Booking Status --}}
-        <div class="mb-3">
-            <label class="form-label">สถานะการจอง</label>
-            <select name="booking_status" class="form-select" required>
-                <option value="reserved" {{ old('booking_status') == 'reserved' ? 'selected' : '' }}>
-                    Reserved
-                </option>
-                <option value="checked_in" {{ old('booking_status') == 'checked_in' ? 'selected' : '' }}>
-                    Checked In
-                </option>
-                <option value="checked_out" {{ old('booking_status') == 'checked_out' ? 'selected' : '' }}>
-                    Checked Out
-                </option>
-                <option value="cancelled" {{ old('booking_status') == 'cancelled' ? 'selected' : '' }}>
-                    Cancelled
-                </option>
-            </select>
-        </div>
-
     </div>
-</div>
-
-{{-- Action --}}
-<div class="text-end">
-    <button type="submit" class="btn btn-primary">
-        บันทึกการจอง
-    </button>
-</div>
-
-</form>
-
-@endsection
+</x-app-layout>
